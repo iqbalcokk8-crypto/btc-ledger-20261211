@@ -97,10 +97,20 @@ function fillPending(ai: number, open: bigint): void {
   const p = pending[ai];
   if (p === null) return;
   pending[ai] = null;
-  if (p.step !== step - 1) return; // no candle at the next step: dropped, never fills
+  if (p.step !== step - 1) {
+    // Dropped without filling: the position never existed. Release the hold so the
+    // entry / forced-trade logic can try again; otherwise the bot sits flat with held
+    // set and qty 0 forever (0 trades = ineligible). A dropped sell needs no reset:
+    // held was already cleared when the sell was decided.
+    if (p.side === 1 && held === ai) { held = -1; forced = -1; }
+    return; // no candle at the next step: dropped, never fills
+  }
   if (p.side === 1) {
     const q = (afterFee(p.amount) * PBTC) / open;
-    if (q === 0n) return;
+    if (q === 0n) {
+      if (held === ai) { held = -1; forced = -1; }
+      return;
+    }
     btc -= p.amount;
     qty[ai] += q;
     trades += 1;

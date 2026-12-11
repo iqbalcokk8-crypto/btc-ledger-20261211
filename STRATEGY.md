@@ -56,6 +56,9 @@ may not trend like practice:
    practice data the real entry fires around step 48–96). If a real entry
    later fires for the same asset, the forced 20% position is topped up to
    ~100% instead of being left stranded.
+   If a buy order is dropped because its asset has no candle at the next step,
+   the hold is released so the entry / forced trade can retry; otherwise a
+   dropped buy would strand the bot flat with no position and 0 trades.
 
 Validation of the final engine (exact ledger mirror):
 
